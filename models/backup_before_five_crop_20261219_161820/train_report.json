@@ -1,0 +1,20 @@
+{
+  "best_val_acc": 0.7,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.643919622898102,
+      "val_acc": 0.7
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.9745864987373352,
+      "val_acc": 0.7
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.556967493891716,
+      "val_acc": 0.7
+    }
+  ]
+}

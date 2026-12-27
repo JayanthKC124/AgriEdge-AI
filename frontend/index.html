@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgriEdge AI - Offline Plant Disease &amp; Yield Intelligence</title>
+<meta name="description" content="Offline leaf disease detection and crop yield forecasting running fully on the local device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4C50 14 56 34 32 60 8 34 14 14 32 4Z' fill='%232f9e55'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-overlay" aria-hidden="true"></div>
+
+<!-- ===================== NAV ===================== -->
+<header class="nav">
+  <a class="brand" href="#home" data-go="home">
+    <svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><path d="M32 3C52 14 58 36 32 61 6 36 12 14 32 3Z" fill="#35b36a"/><path d="M32 12V54M32 30l10-8M32 40l12-9M32 30l-10-8M32 40l-12-9" stroke="#eaffee" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>
+    <span>Agri<b>Edge</b> AI</span>
+  </a>
+  <nav class="tabs" id="tabs" aria-label="Main">
+    <button data-go="home" class="active" data-i18n="nav_home">Home</button>
+    <button data-go="doctor" data-i18n="nav_doctor">Leaf Doctor</button>
+    <button data-go="yield" data-i18n="nav_yield">Yield Forecast</button>
+    <button data-go="bench" data-i18n="nav_bench">Benchmarks</button>
+    <button data-go="about" data-i18n="nav_about">About</button>
+  </nav>
+  <div class="nav-right">
+    <span class="pill" id="statusPill" title="Inference mode"><i class="dot"></i><span id="statusText">Checking...</span></span>
+    <div class="lang" role="group" aria-label="Language">
+      <button data-lang="en" class="active">EN</button>
+      <button data-lang="kn">ಕನ್ನಡ</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ===================== HOME ===================== -->
+<section id="home" class="view active">
+  <div class="hero">
+    <div class="hero-text">
+      <span class="eyebrow" data-i18n="hero_eyebrow">100% offline &bull; Edge AI</span>
+      <h1 data-i18n="hero_title">Smart farming.<br>No internet needed.</h1>
+      <p class="lead" data-i18n="hero_sub">Snap a photo of a leaf to find plant disease, then forecast your crop yield from soil and weather &mdash; all on this device, even in the middle of a field.</p>
+      <div class="cta">
+        <button class="btn primary big" data-go="doctor" data-i18n="cta_leaf">&#127811; Check my leaf</button>
+        <button class="btn glass big" data-go="yield" data-i18n="cta_yield">&#128200; Forecast my yield</button>
+      </div>
+      <div class="chips" id="homeChips"></div>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <article class="card feature">
+      <div class="ficon">&#128248;</div>
+      <h3 data-i18n="f1_t">See the problem early</h3>
+      <p data-i18n="f1_d">A compact vision model (INT8 quantized) recognises leaf diseases in milliseconds and tells you what to do next.</p>
+    </article>
+    <article class="card feature">
+      <div class="ficon">&#127806;</div>
+      <h3 data-i18n="f2_t">Know your harvest</h3>
+      <p data-i18n="f2_d">A LightGBM model turns soil N-P-K, pH, rainfall and temperature into a yield forecast and shows what to improve.</p>
+    </article>
+    <article class="card feature">
+      <div class="ficon">&#128246;</div>
+      <h3 data-i18n="f3_t">Works with no network</h3>
+      <p data-i18n="f3_d">Everything runs locally on a laptop, phone or Raspberry Pi. No cloud, no data leaves your device.</p>
+    </article>
+  </div>
+
+  <div class="card steps">
+    <h2 data-i18n="how_t">How it works</h2>
+    <ol>
+      <li><b>1</b><div><h4 data-i18n="s1_t">Take a photo</h4><p data-i18n="s1_d">Close-up of one leaf, good light, plain background.</p></div></li>
+      <li><b>2</b><div><h4 data-i18n="s2_t">AI checks it on-device</h4><p data-i18n="s2_d">OpenCV prepares the image, a quantized ONNX model predicts the disease.</p></div></li>
+      <li><b>3</b><div><h4 data-i18n="s3_t">Get clear advice</h4><p data-i18n="s3_d">Treatment and prevention steps in simple language, plus a yield forecast.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================== LEAF DOCTOR ===================== -->
+<section id="doctor" class="view">
+  <div class="page-head">
+    <h2 data-i18n="doc_title">Leaf Doctor</h2>
+    <p data-i18n="doc_sub">Upload or capture a leaf photo to detect disease.</p>
+  </div>
+  <div id="demoBanner" class="alert warn hidden"></div>
+
+  <div class="two-col">
+    <div class="card">
+      <div id="drop" class="drop" tabindex="0" role="button" aria-label="Upload leaf photo">
+        <img id="preview" class="preview hidden" alt="Leaf preview">
+        <div id="dropHint" class="drop-hint">
+          <div class="big-icon">&#127811;</div>
+          <b data-i18n="drop_t">Drop a leaf photo here</b>
+          <span data-i18n="drop_s">or click to choose from your device</span>
+        </div>
+        <div class="scan-line hidden" id="scanLine"></div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" hidden>
+
+      <div class="row gap">
+        <button class="btn glass grow" id="btnPick" data-i18n="btn_upload">&#128193; Upload photo</button>
+        <button class="btn glass grow" id="btnCam" data-i18n="btn_cam">&#128247; Use camera</button>
+      </div>
+
+      <div class="opts">
+        <div>
+          <label class="lbl" data-i18n="lbl_model">Model</label>
+          <div class="seg" id="modelSeg">
+            <button data-v="auto" class="active">Auto</button>
+            <button data-v="int8">INT8</button>
+            <button data-v="fp32">FP32</button>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="cmpChk"> <span data-i18n="lbl_compare">Compare FP32 vs INT8</span></label>
+      </div>
+
+      <button class="btn primary big full" id="btnAnalyze" disabled data-i18n="btn_analyze">Analyze leaf</button>
+
+      <div class="tips">
+        <h4 data-i18n="tips_t">For best results</h4>
+        <ul>
+          <li data-i18n="tip1">Fill the frame with one leaf</li>
+          <li data-i18n="tip2">Use daylight, avoid harsh shadows</li>
+          <li data-i18n="tip3">Keep the photo sharp and in focus</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card result" id="resultCard">
+      <div id="resEmpty" class="empty">
+        <div class="big-icon">&#129440;</div>
+        <h3 data-i18n="res_empty_t">Your diagnosis will appear here</h3>
+        <p data-i18n="res_empty_d">Add a leaf photo and press Analyze.</p>
+      </div>
+      <div id="resBox" class="hidden"></div>
+    </div>
+  </div>
+
+  <div class="card" id="historyCard">
+    <div class="row between"><h3 data-i18n="hist_t">Recent scans</h3><button class="link" id="clearHist" data-i18n="hist_clear">Clear</button></div>
+    <div id="history" class="history"><p class="muted" data-i18n="hist_empty">No scans yet.</p></div>
+  </div>
+</section>
+
+<!-- ===================== YIELD ===================== -->
+<section id="yield" class="view">
+  <div class="page-head">
+    <h2 data-i18n="y_title">Yield Forecast</h2>
+    <p data-i18n="y_sub">Enter your soil and weather details to estimate the harvest.</p>
+  </div>
+  <div id="synthBanner" class="alert info hidden"></div>
+
+  <div class="two-col">
+    <form class="card" id="yieldForm" autocomplete="off">
+      <label class="lbl" data-i18n="y_crop">Crop</label>
+      <div class="cropgrid" id="cropGrid"></div>
+
+      <div class="sliders" id="sliders"></div>
+
+      <div class="row gap">
+        <div class="grow">
+          <label class="lbl" for="area" data-i18n="y_area">Area (acres)</label>
+          <input type="number" id="area" class="inp" min="0.1" step="0.1" value="1">
+        </div>
+        <button type="button" class="btn glass" id="btnIdeal" data-i18n="y_ideal">Fill typical values</button>
+      </div>
+      <button class="btn primary big full" type="submit" id="btnYield" data-i18n="y_btn">Predict yield</button>
+    </form>
+
+    <div class="card result" id="yieldRes">
+      <div class="empty" id="yEmpty">
+        <div class="big-icon">&#127806;</div>
+        <h3 data-i18n="y_empty_t">Your forecast will appear here</h3>
+        <p data-i18n="y_empty_d">Choose a crop, adjust the values and press Predict.</p>
+      </div>
+      <div id="yBox" class="hidden"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== BENCHMARKS ===================== -->
+<section id="bench" class="view">
+  <div class="page-head">
+    <h2 data-i18n="b_title">Edge Performance</h2>
+    <p data-i18n="b_sub">How fast and light the models are on this device (FP32 vs INT8).</p>
+  </div>
+
+  <div class="grid4" id="liveGrid"></div>
+
+  <div class="card">
+    <div class="row between wrap">
+      <h3 data-i18n="b_cmp">FP32 vs INT8 comparison</h3>
+      <div class="row gap">
+        <button class="btn primary" id="btnBench" data-i18n="b_run">Run benchmark</button>
+        <button class="btn glass" id="btnCopy" data-i18n="b_copy">Copy table</button>
+      </div>
+    </div>
+    <div id="benchBox"></div>
+  </div>
+</section>
+
+<!-- ===================== ABOUT ===================== -->
+<section id="about" class="view">
+  <div class="page-head">
+    <h2 data-i18n="a_title">About this project</h2>
+    <p>Edge-Based Offline Plant Disease &amp; Yield Intelligence System Using Quantized Vision and Tabular Machine Learning</p>
+  </div>
+
+  <div class="card">
+    <h3 data-i18n="a_arch">System architecture</h3>
+    <div class="arch">
+      <svg viewBox="0 0 980 330" role="img" aria-label="Architecture diagram">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2f7d4a"/></marker></defs>
+        <g font-family="system-ui,Segoe UI,sans-serif" font-size="15" text-anchor="middle">
+          <g class="box"><rect x="10" y="40" width="150" height="62" rx="14"/><text x="85" y="76">Leaf image</text></g>
+          <g class="box"><rect x="215" y="40" width="170" height="62" rx="14"/><text x="300" y="68">OpenCV</text><text x="300" y="88" class="sm">224&times;224 + normalise</text></g>
+          <g class="box hl"><rect x="440" y="40" width="190" height="62" rx="14"/><text x="535" y="68">INT8 ONNX Runtime</text><text x="535" y="88" class="sm">MobileNetV3 / YOLOv8n</text></g>
+          <g class="box"><rect x="685" y="40" width="160" height="62" rx="14"/><text x="765" y="76">Disease + advice</text></g>
+
+          <g class="box"><rect x="10" y="200" width="150" height="62" rx="14"/><text x="85" y="228">Soil &amp; weather</text><text x="85" y="248" class="sm">N-P-K, pH, rain, temp</text></g>
+          <g class="box hl"><rect x="215" y="200" width="170" height="62" rx="14"/><text x="300" y="236">LightGBM</text></g>
+          <g class="box"><rect x="685" y="200" width="160" height="62" rx="14"/><text x="765" y="236">Yield forecast</text></g>
+
+          <g class="box dark"><rect x="440" y="125" width="190" height="62" rx="14"/><text x="535" y="152">FastAPI (offline)</text><text x="535" y="172" class="sm">+ this dashboard</text></g>
+
+          <g stroke="#2f7d4a" stroke-width="2.4" fill="none" marker-end="url(#ar)">
+            <path d="M160 71H213"/><path d="M385 71H438"/><path d="M630 71H683"/>
+            <path d="M160 231H213"/><path d="M385 231H683"/>
+            <path d="M535 102V123"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="card">
+      <h3 data-i18n="a_stack">Tech stack</h3>
+      <ul class="plain">
+        <li>Python &bull; PyTorch / Ultralytics</li>
+        <li>ONNX Runtime (INT8 quantization)</li>
+        <li>LightGBM gradient boosting</li>
+        <li>OpenCV &bull; NumPy &bull; Pandas</li>
+        <li>FastAPI &bull; HTML / CSS / JS dashboard</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 data-i18n="a_team">Project team</h3>
+      <ul class="plain">
+        <li>Aniket Joshi <span class="muted">2VX24AD017</span></li>
+        <li>Basavaraj Hukkeri <span class="muted">2VX24AD026</span></li>
+        <li>Jayant K.C <span class="muted">2VX24AD037</span></li>
+        <li>Harshavardan P <span class="muted">2VX24AD034</span></li>
+      </ul>
+      <p class="muted sm">Dept. of AI &amp; Data Science &bull; VTU Belagavi &bull; 5th Sem Mini Project</p>
+    </div>
+    <div class="card">
+      <h3 data-i18n="a_note">Please note</h3>
+      <p class="sm" data-i18n="a_note_d">This tool gives guidance, not a guarantee. Confirm serious crop problems and chemical use with your local Krishi Vigyan Kendra (KVK) or agriculture officer.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <span data-i18n="foot">AgriEdge AI &bull; runs fully offline &bull; your photos never leave this device</span>
+</footer>
+
+<!-- camera modal -->
+<div id="camModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="camCanvas" hidden></canvas>
+    <div class="row gap center">
+      <button class="btn primary big" id="camSnap" data-i18n="cam_snap">Capture</button>
+      <button class="btn glass big" id="camClose" data-i18n="cam_close">Close</button>
+    </div>
+    <p class="muted sm center" id="camErr"></p>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

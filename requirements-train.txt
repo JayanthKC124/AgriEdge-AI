@@ -1,0 +1,5 @@
+# Only needed to TRAIN the vision model (do this on Google Colab - free GPU)
+-r requirements.txt
+torch
+torchvision
+ultralytics        # optional: only for vision/train_yolov8_cls.py
